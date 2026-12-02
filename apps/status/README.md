@@ -43,14 +43,24 @@ npm run db:import -- --remote "$STATUS_D1_DATABASE_ID"
 
 ## Workers と独自ドメインの切り替え
 
-初回切り替え用に LP とステータスのビルドをアップロード済み。使用するバージョンは移行 PR に記録する。準備済みバージョンを使う場合は、D1 の照合後に Cloudflare の各 Worker の Deployments で該当バージョンを選んで公開し、Domains & Routes で対応する独自ドメインを接続する。ステータスの確認後に LP を切り替える。更新 API キーは既存の値を引き継ぐ。初回切り替えで新たに発行したパスワードを使用する場合、管理者は再ログインする。
+初回用の LP とステータスはアップロード済み。移行 PR に記録した本番用のバージョン UUID を使う。
 
-再ビルドして切り替える場合の手順を以下に示す。
+1. ステータスの公開候補を作成した際に、既存クライアントの `STATUS_UPDATE_API_KEY` と、切り替えに使う `STATUS_ADMIN_PASSWORD`・`STATUS_ADMIN_SESSION_SECRET` を設定した記録を確認する。既存セッションを引き継ぐ場合は元の署名鍵が必要。新しく発行した場合、管理者は切り替え後に再ログインする。
+2. 公開候補の UUID を指定して、3件ともそのバージョンの Secret として登録されていることを確認する。以下を `apps/status` で実行し、`true` が返ることを確認する。
 
-1. 既存の API キー・管理パスワード・署名鍵を、リポジトリ外の秘密ファイル（JSON）に用意する。キー名は `STATUS_UPDATE_API_KEY`、`STATUS_ADMIN_PASSWORD`、`STATUS_ADMIN_SESSION_SECRET`。既存の呼び出し元やログインセッションを引き継ぐには同じ値を使う。任意の `NEXT_PUBLIC_GA_MEASUREMENT_ID` はビルド環境に設定する。
-2. D1 の照合完了後、`npm run deploy -- --secrets-file /path/to/status-secrets.json` でステータス Worker を公開する。`cloudflare.config.ts` が D1・KV と `status.trainlcd.app` を指定する。ドメインに旧ホストの CNAME がある場合は、旧 DNS の値を控え、切替時に該当レコードを Workers のカスタムドメインへ変更する。
-3. 公開スナップショット、障害詳細、フィード、管理画面ログインを確認する。初回の読み取りは D1 から KV を補充する。`STATUS_UPDATE_API_KEY` を設定したシェルから `npm run sync-snapshots` でも再同期できる。
-4. リポジトリのルートで `npm run deploy -w lp` を実行し、`trainlcd.app` の4ページと `/.well-known/apple-app-site-association`、ステータス API への接続を確認する。その後、更新を再開する。
+   ```bash
+   set -o pipefail
+   STATUS_VERSION_ID='<移行 PR に記録した本番ステータスの UUID>'
+   npx cf workers versions get "$STATUS_VERSION_ID" --worker trainlcd-status |
+     jq -e --arg id "$STATUS_VERSION_ID" '
+       .id == $id and
+       ((["STATUS_UPDATE_API_KEY", "STATUS_ADMIN_PASSWORD", "STATUS_ADMIN_SESSION_SECRET"]
+         - [.bindings[] | select(.type == "secret_text") | .name]) | length == 0)'
+   ```
+
+   この確認で分かるのは Secret の登録名と種類まで。登録が不足している、投入した値の出所を確認できない、または再ビルドする場合は、正しい3件をリポジトリ外の JSON ファイルに用意する。`npm run build`（計測を使う場合は `NEXT_PUBLIC_GA_MEASUREMENT_ID` を設定）の後、`npx cf workers versions create --prebuilt --mode production --secrets-file /path/to/status-secrets.json` で新しいバージョンをアップロードする。返された UUID を移行 PR と `STATUS_VERSION_ID` に反映し、手順2を再実行する。
+3. D1 の履歴照合後、Cloudflare の `trainlcd-status` の **Deployments** で手順2を通過した同じ UUID を公開し、**Domains & Routes** で `status.trainlcd.app` を接続する。旧ホストの DNS レコードがある場合は切り戻し用に値を控える。公開スナップショット、障害詳細、フィード、管理画面ログインを確認する。既存の更新 API キーで `npm run sync-snapshots` を実行すると、障害履歴を追加せずに更新 API の認証と KV への再同期を確認できる。
+4. `trainlcd-lp` の **Deployments** で PR に記録した LP のバージョンを公開し、**Domains & Routes** で `trainlcd.app` を接続する。LP の4ページ、`/.well-known/apple-app-site-association`、ステータス API への接続を確認し、更新を再開する。
 
 旧環境は切替確認まで保持する。切替後に D1 へ書き込みが入る前なら、控えた DNS と旧環境へ戻せる。書き込み再開後に戻す場合は、D1 側の追加・変更履歴を先に移行元と照合する。
 

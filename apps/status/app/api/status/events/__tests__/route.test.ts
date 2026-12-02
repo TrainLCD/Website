@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { POST } from '../route';
-import { applyStatusEvents, refreshSnapshots } from '@/server/lib/statusEvents';
+import { applyStatusEvents, refreshSnapshots, type StatusEventPayload } from '@/server/lib/statusEvents';
 
 vi.mock('@/server/lib/statusEvents', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/server/lib/statusEvents')>(),
@@ -9,8 +9,11 @@ vi.mock('@/server/lib/statusEvents', async (importOriginal) => ({
   refreshSnapshots: vi.fn(),
 }));
 
-const payload = { services: [{ serviceId: 'tts', status: 'operational', summary: { ja: '正常', en: 'OK' } }] };
-function post(body: unknown, key?: string) {
+const payload: StatusEventPayload = {
+  services: [{ serviceId: 'tts', status: 'operational', summary: { ja: '正常', en: 'OK' } }],
+};
+
+function post(body: unknown, key?: string): Promise<Response> {
   return POST(new NextRequest('http://localhost/api/status/events', {
     method: 'POST', headers: key ? { 'x-api-key': key } : {}, body: JSON.stringify(body),
   }));
