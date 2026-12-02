@@ -11,6 +11,7 @@
     "deploy:www": "cd www && cf deploy assets"
   },
   "dependencies": {
+    "@astrojs/partytown": "^2.1.9",
     "@astrojs/preact": "^4.1.1",
     "astro": "^7.3.3",
     "marked": "^17.0.0",
