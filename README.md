@@ -78,7 +78,7 @@ Use Node.js 24.22 or later in the 24.x series and npm 10+ in local environments.
 
 | Name | Purpose | Example |
 | --- | --- | --- |
-| `STATUS_D1_DATABASE_ID` | Production D1 binding ID at build time | UUID of the migrated database |
+| `STATUS_D1_DATABASE_ID` | Optional override for the configured D1 binding at build time | UUID of the migrated database |
 | `DATABASE_URL` | Source for the one-time PostgreSQL import | Read-only PostgreSQL URL |
 | `STATUS_UPDATE_API_KEY` | API credential for status mutations | Worker secret |
 | `STATUS_ADMIN_PASSWORD`, `STATUS_ADMIN_SESSION_SECRET` | Admin login and session signing | Worker secrets |

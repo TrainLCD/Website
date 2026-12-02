@@ -26,11 +26,10 @@ npm exec -w status -- cf deploy --prebuilt --mode production --dry-run
 
 ## PostgreSQL の履歴を D1 に移す
 
-以下の本番コマンドは `apps/status` で実行する。Cloudflare CLI が対象アカウントにログインしていることを確認する。D1 を作成して返された実際の UUID を `STATUS_D1_DATABASE_ID` に設定する。以降のデプロイ環境にも同じ値を設定する。
+以下の本番コマンドは `apps/status` で実行する。Cloudflare CLI が対象アカウントにログインしていることを確認する。本番 D1 `trainlcd-status` と KV `trainlcd-status-snapshots` は作成済みで、Worker のバインディングは `cloudflare.config.ts` に定義している。以降のコマンドにはこの D1 の UUID を使用する。
 
 ```sh
-npx cf d1 create --name trainlcd-status
-export STATUS_D1_DATABASE_ID='<作成した D1 の UUID>'
+export STATUS_D1_DATABASE_ID='4706563c-fb0a-4036-b3c8-c09934f78f8e'
 npx cf d1 migrations apply "$STATUS_D1_DATABASE_ID"
 ```
 
