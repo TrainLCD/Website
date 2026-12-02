@@ -39,3 +39,8 @@ yarn-error.log*
 
 .vercel
 .env*
+
+# Cloudflare のローカル状態・型生成・シークレット
+.cloudflare/
+.wrangler/
+.dev.vars*

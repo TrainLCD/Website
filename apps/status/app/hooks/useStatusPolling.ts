@@ -11,7 +11,7 @@ export type StatusData = {
 };
 
 // ステータスページは更新が稀なので、軽量なポーリングで十分。
-// 読み取りは Edge Config から返るため低コスト。
+// 読み取りは Workers KV から返るため低コスト。
 const POLL_INTERVAL_MS = 30_000; // 30 秒
 
 /**

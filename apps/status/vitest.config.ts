@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
+      'cloudflare:workers': path.resolve(__dirname, './app/server/lib/__tests__/workerEnv.ts'),
       '@': path.resolve(__dirname, './app'),
     },
   },

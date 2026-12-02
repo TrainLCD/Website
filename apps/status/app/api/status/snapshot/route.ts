@@ -51,6 +51,7 @@ export async function GET(request: NextRequest) {
   const allowedType = isOriginAllowed(origin);
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
+    'Vary': 'Origin',
   };
 
   // Add CORS headers if origin is allowed

@@ -5,8 +5,6 @@ RUN apt-get update && apt-get install -y \
     git \
     curl \
     vim \
-    postgresql-client \
-    redis-tools \
     sudo \
     && rm -rf /var/lib/apt/lists/*
 

@@ -3,23 +3,24 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "vite preview",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
     "report-incident": "node scripts/report-incident.mjs",
-    "sync-edge-config": "node scripts/sync-edge-config.mjs",
-    "postinstall": "prisma generate --schema=../../prisma/schema.prisma"
+    "deploy": "cf deploy",
+    "sync-snapshots": "node scripts/sync-snapshots.mjs",
+    "db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local",
+    "db:import": "node scripts/import-postgres.mjs",
+    "db:seed": "cf d1 raw 00000000-0000-4000-8000-000000000001 --local --batch @scripts/local-seed.json"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.0",
-    "@vercel/edge-config": "^1.4.3",
     "dayjs": "^1.11.10",
     "nanoid": "^5.1.16",
     "next": "^16.4.3",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/node": "^20.14.10",
@@ -29,9 +30,18 @@
     "eslint": "^9.0.0",
     "eslint-config-next": "^16.0.1",
     "postcss": "^8.5.18",
-    "prisma": "^6.19.3",
     "tailwindcss": "^3.4.13",
     "typescript": "5.9.3",
-    "vitest": "^4.1.12"
-  }
+    "vitest": "^4.1.12",
+    "cf": "1.0.0-rc.7",
+    "@cloudflare/vite-plugin": "2.0.0-rc.8",
+    "vinext": "^1.4.7",
+    "vite": "^8.0.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "@vitejs/plugin-rsc": "^0.5.37",
+    "react-server-dom-webpack": "^19.3.1",
+    "pg": "^8.23.1",
+    "miniflare": "5.20261129.0-beta"
+  },
+  "type": "module"
 }

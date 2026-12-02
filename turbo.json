@@ -2,15 +2,38 @@
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
     "build": {
-      "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+      "dependsOn": [
+        "^build"
+      ],
+      "env": [
+        "STATUS_D1_DATABASE_ID",
+        "PUBLIC_GA_MEASUREMENT_ID",
+        "PUBLIC_STATUS_API_URL",
+        "NEXT_PUBLIC_GA_MEASUREMENT_ID",
+        "ALLOWED_SNAPSHOT_ORIGINS",
+        "STATUS_RECENT_INCIDENTS_LIMIT"
+      ],
+      "outputs": [
+        "dist/**",
+        ".cloudflare/output/**",
+        ".cloudflare/types/**"
+      ]
     },
     "lint": {
-      "dependsOn": ["^lint"]
+      "dependsOn": [
+        "^lint"
+      ]
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": [
+        "ALLOWED_SNAPSHOT_ORIGINS",
+        "STATUS_RECENT_INCIDENTS_LIMIT",
+        "PUBLIC_GA_MEASUREMENT_ID",
+        "PUBLIC_STATUS_API_URL",
+        "NEXT_PUBLIC_GA_MEASUREMENT_ID"
+      ]
     }
   }
 }

@@ -72,6 +72,7 @@ describe('/api/status/snapshot CORS', () => {
     const response = await GET(request);
     
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://app.example.com');
+    expect(response.headers.get('Vary')).toBe('Origin');
     expect(response.headers.get('Access-Control-Allow-Credentials')).toBe('true');
   });
 

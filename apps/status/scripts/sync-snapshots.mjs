@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 // @ts-check
 /**
- * TrainLCD Status - Edge Config 再同期スクリプト
+ * TrainLCD Status - Workers KV 再同期スクリプト
  *
  * デプロイ済みの POST /api/status/events に `{ "refresh": true }` を投げ、
- * DB の現在状態から Edge Config のスナップショットを再構築させる。
- * 初期ブートストラップ（Edge Config 作成直後）や、書き込み失敗からの復旧に使う。
+ * DB の現在状態から Workers KV のスナップショットを再構築させる。
+ * 初期ブートストラップ（Workers KV 作成直後）や、書き込み失敗からの復旧に使う。
  * DB は一切変更しない。
  *
  * 使い方:
- *   node scripts/sync-edge-config.mjs
+ *   node scripts/sync-snapshots.mjs
  *
  * 環境変数:
  *   STATUS_UPDATE_API_KEY   APIキー（必須。リポジトリルート/カレントの .env からも自動読込）
@@ -63,7 +63,7 @@ async function main() {
   }
 
   const url = process.env.STATUS_API_URL || DEFAULT_URL;
-  console.log(`Edge Config を再同期します: ${url}`);
+  console.log(`Workers KV を再同期します: ${url}`);
 
   // 無期限ハングを防ぐためタイムアウトを設ける（復旧コマンドが固まらないように）
   const controller = new AbortController();
