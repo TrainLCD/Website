@@ -13,6 +13,7 @@ import { env } from "cloudflare:workers";
 import {
   applyStatusEvents,
   refreshSnapshots,
+  validatePayload,
   type IncidentEventPayload,
 } from "../statusEvents";
 import { computeStatusLabel, getServices } from "../../repo/serviceRepository";
@@ -154,6 +155,48 @@ describe("D1 のステータス履歴", () => {
     expect(await getIncidentBySlug("missing")).toBeNull();
   });
 
+  it("D1 の一行の上限を超える更新履歴を一括保存し、一覧と詳細で全件を取得できる", async () => {
+    const body = { ja: "あ".repeat(10_000), en: "い".repeat(10_000) };
+    const updates = Array.from({ length: 40 }, (_, i) => ({
+      id: `u${String(i).padStart(2, "0")}`,
+      status: "outage" as const,
+      body,
+      createdAt: date,
+    }));
+    const payload = { incidents: [{ ...incident, updates }] };
+    expect(validatePayload(payload).valid).toBe(true);
+    await applyStatusEvents(payload);
+    const [recent] = await getIncidentHistories("ja", { skipCache: true });
+    expect(recent.updates).toEqual(updates);
+    kv.clear();
+    expect((await getIncidentBySlug(incident.slug!))?.updates).toEqual(updates);
+
+    // 最後のチャンクで別の障害の更新 ID が衝突しても、最初のチャンクから取り消す。
+    const otherUpdates = updates.map((update) => ({
+      ...update,
+      id: `new-${update.id}`,
+    }));
+    otherUpdates[otherUpdates.length - 1].id = updates[0].id;
+    await expect(
+      applyStatusEvents({
+        incidents: [
+          {
+            ...incident,
+            id: "i2",
+            slug: "other",
+            updates: otherUpdates,
+          },
+        ],
+      }),
+    ).rejects.toThrow();
+    expect(await getIncidentBySlug("other")).toBeNull();
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM incident_updates").first(
+        "n",
+      ),
+    ).toBe(updates.length);
+  });
+
   it("別の障害に属する更新 ID や未知のサービスを拒否し、イベントの変更をすべて取り消す", async () => {
     await applyStatusEvents({ services: [service], incidents: [incident] });
     await expect(
@@ -175,6 +218,11 @@ describe("D1 のステータス履歴", () => {
     vi.stubEnv("STATUS_RECENT_INCIDENTS_LIMIT", "1");
     try {
       await applyStatusEvents({ services: [service], incidents: [incident] });
+      await env.DB.prepare(
+        "UPDATE incident_histories SET published_at = ? WHERE id = ?",
+      )
+        .bind("2000-01-01T00:00:00.000Z", incident.id!)
+        .run();
       await applyStatusEvents({
         incidents: [{ ...incident, id: "i2", slug: "recent", updates: [] }],
       });

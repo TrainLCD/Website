@@ -43,6 +43,10 @@ npm run db:import -- --remote "$STATUS_D1_DATABASE_ID"
 
 ## Workers と独自ドメインの切り替え
 
+初回切り替え用に LP とステータスのビルドをアップロード済み。使用するバージョンは移行 PR に記録する。準備済みバージョンを使う場合は、D1 の照合後に Cloudflare の各 Worker の Deployments で該当バージョンを選んで公開し、Domains & Routes で対応する独自ドメインを接続する。ステータスの確認後に LP を切り替える。更新 API キーは既存の値を引き継ぐ。初回切り替えで新たに発行したパスワードを使用する場合、管理者は再ログインする。
+
+再ビルドして切り替える場合の手順を以下に示す。
+
 1. 既存の API キー・管理パスワード・署名鍵を、リポジトリ外の秘密ファイル（JSON）に用意する。キー名は `STATUS_UPDATE_API_KEY`、`STATUS_ADMIN_PASSWORD`、`STATUS_ADMIN_SESSION_SECRET`。既存の呼び出し元やログインセッションを引き継ぐには同じ値を使う。任意の `NEXT_PUBLIC_GA_MEASUREMENT_ID` はビルド環境に設定する。
 2. D1 の照合完了後、`npm run deploy -- --secrets-file /path/to/status-secrets.json` でステータス Worker を公開する。`cloudflare.config.ts` が D1・KV と `status.trainlcd.app` を指定する。ドメインに旧ホストの CNAME がある場合は、旧 DNS の値を控え、切替時に該当レコードを Workers のカスタムドメインへ変更する。
 3. 公開スナップショット、障害詳細、フィード、管理画面ログインを確認する。初回の読み取りは D1 から KV を補充する。`STATUS_UPDATE_API_KEY` を設定したシェルから `npm run sync-snapshots` でも再同期できる。

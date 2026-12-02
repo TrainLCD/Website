@@ -345,6 +345,25 @@ function generateSlug(title: string): string {
   return `${baseSlug || "incident"}-${nanoid(10)}`;
 }
 
+// D1 の単一パラメーターの上限（2 MB）に収まる UTF-8 の JSON 配列に分ける。
+function* jsonChunks<T>(items: T[]) {
+  const encoder = new TextEncoder();
+  let rows: string[] = [];
+  let bytes = 2;
+  for (const item of items) {
+    const row = JSON.stringify(item);
+    const size = encoder.encode(row).byteLength + 1;
+    if (rows.length && bytes + size > 1_000_000) {
+      yield `[${rows.join(",")}]`;
+      rows = [];
+      bytes = 2;
+    }
+    rows.push(row);
+    bytes += size;
+  }
+  if (rows.length) yield `[${rows.join(",")}]`;
+}
+
 // 一つのイベントに含まれる全変更を一つの D1 トランザクションで確定する。
 async function persistEvents(payload: StatusEventPayload): Promise<void> {
   const db = env.DB;
@@ -426,16 +445,18 @@ async function persistEvents(payload: StatusEventPayload): Promise<void> {
         .prepare("DELETE FROM affected_services WHERE incident_id = ?")
         .bind(id),
     );
-    statements.push(
-      db
-        .prepare(
-          `
-      INSERT INTO affected_services (incident_id, service_id, created_at)
-      SELECT DISTINCT ?, value, ? FROM json_each(?)
-    `,
-        )
-        .bind(id, now, JSON.stringify(incident.affectedServiceIds)),
-    );
+    for (const ids of jsonChunks([...new Set(incident.affectedServiceIds)])) {
+      statements.push(
+        db
+          .prepare(
+            `
+          INSERT INTO affected_services (incident_id, service_id, created_at)
+          SELECT ?, value, ? FROM json_each(?)
+        `,
+          )
+          .bind(id, now, ids),
+      );
+    }
 
     if (incident.updates?.length) {
       const updates = incident.updates.map((update) => ({
@@ -447,19 +468,21 @@ async function persistEvents(payload: StatusEventPayload): Promise<void> {
           : now,
       }));
       // 所属先を変更しようとした場合、DB のトリガーがバッチ全体を取り消す。
-      statements.push(
-        db
-          .prepare(
-            `
-        INSERT INTO incident_updates (id, incident_id, status, body_ja, body_en, created_at)
-        SELECT value ->> '$.id', ?, value ->> '$.status', value ->> '$.body.ja',
-               value ->> '$.body.en', value ->> '$.createdAt' FROM json_each(?) WHERE true
-        ON CONFLICT(id) DO UPDATE SET incident_id = excluded.incident_id, status = excluded.status,
-          body_ja = excluded.body_ja, body_en = excluded.body_en
-      `,
-          )
-          .bind(id, JSON.stringify(updates)),
-      );
+      for (const chunk of jsonChunks(updates)) {
+        statements.push(
+          db
+            .prepare(
+              `
+            INSERT INTO incident_updates (id, incident_id, status, body_ja, body_en, created_at)
+            SELECT value ->> '$.id', ?, value ->> '$.status', value ->> '$.body.ja',
+                   value ->> '$.body.en', value ->> '$.createdAt' FROM json_each(?) WHERE true
+            ON CONFLICT(id) DO UPDATE SET incident_id = excluded.incident_id, status = excluded.status,
+              body_ja = excluded.body_ja, body_en = excluded.body_en
+          `,
+            )
+            .bind(id, chunk),
+        );
+      }
     }
   }
   if (statements.length) await db.batch(statements);
