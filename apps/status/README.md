@@ -59,7 +59,7 @@ npm run db:import -- --remote "$STATUS_D1_DATABASE_ID"
    ```
 
    この確認で分かるのは Secret の登録名と種類まで。登録が不足している、投入した値の出所を確認できない、または再ビルドする場合は、正しい3件をリポジトリ外の JSON ファイルに用意する。`npm run build`（計測を使う場合は `NEXT_PUBLIC_GA_MEASUREMENT_ID` を設定）の後、`npx cf workers versions create --prebuilt --mode production --secrets-file /path/to/status-secrets.json` で新しいバージョンをアップロードする。返された UUID を移行 PR と `STATUS_VERSION_ID` に反映し、手順2を再実行する。
-3. D1 の履歴照合後、Cloudflare の `trainlcd-status` の **Deployments** で手順2を通過した同じ UUID を公開し、**Domains & Routes** で `status.trainlcd.app` を接続する。旧ホストの DNS レコードがある場合は切り戻し用に値を控える。公開スナップショット、障害詳細、フィード、管理画面ログインを確認する。既存の更新 API キーで `npm run sync-snapshots` を実行すると、障害履歴を追加せずに更新 API の認証と KV への再同期を確認できる。
+3. D1 の履歴照合後、Cloudflare の `trainlcd-status` の **Deployments** で手順2を通過した同じ UUID を公開し、**Domains & Routes** で `status.trainlcd.app` を接続する。旧ホストの DNS レコードがある場合は切り戻し用に値を控える。公開スナップショット、障害詳細、フィード、管理画面ログインを確認する。既存の更新 API キーで `npm run sync-snapshots` を実行し、最終行の応答 JSON に `"success":true` と `"message":"Workers KV を再同期しました"` があることを確認する。これで障害履歴を追加せずに新しい Worker の認証と KV 再同期を確認できる。`Edge Config を再同期しました` は旧 Vercel の応答なので、DNS の反映後に再実行する。
 4. `trainlcd-lp` の **Deployments** で PR に記録した LP のバージョンを公開し、**Domains & Routes** で `trainlcd.app` を接続する。LP の4ページ、`/.well-known/apple-app-site-association`、ステータス API への接続を確認し、更新を再開する。
 
 旧環境は切替確認まで保持する。切替後に D1 へ書き込みが入る前なら、控えた DNS と旧環境へ戻せる。書き込み再開後に戻す場合は、D1 側の追加・変更履歴を先に移行元と照合する。
