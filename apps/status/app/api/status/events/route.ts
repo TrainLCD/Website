@@ -3,7 +3,7 @@ import { timingSafeEqual } from "crypto";
 import {
   validatePayload,
   applyStatusEvents,
-  refreshEdgeConfigSnapshots,
+  refreshSnapshots,
 } from "@/server/lib/statusEvents";
 
 export async function POST(request: NextRequest) {
@@ -12,6 +12,9 @@ export async function POST(request: NextRequest) {
     const apiKey = request.headers.get("x-api-key");
     const expectedApiKey = process.env.STATUS_UPDATE_API_KEY;
 
+    if (!expectedApiKey && process.env.NODE_ENV === "production") {
+      return NextResponse.json({ error: "更新 API が未設定です" }, { status: 503 });
+    }
     if (expectedApiKey) {
       if (!apiKey) {
         return NextResponse.json(
@@ -43,7 +46,7 @@ export async function POST(request: NextRequest) {
     // リクエストボディの取得
     const body = await request.json();
 
-    // リフレッシュ要求: DB を変更せず、現在の DB 状態から Edge Config を
+    // リフレッシュ要求: DB を変更せず、現在の DB 状態から Workers KV を
     // 再同期する（初期ブートストラップ・復旧用）。
     if (
       body &&
@@ -52,9 +55,9 @@ export async function POST(request: NextRequest) {
       (body as { services?: unknown }).services === undefined &&
       (body as { incidents?: unknown }).incidents === undefined
     ) {
-      await refreshEdgeConfigSnapshots();
+      await refreshSnapshots();
       return NextResponse.json(
-        { success: true, message: "Edge Config を再同期しました" },
+        { success: true, message: "Workers KV を再同期しました" },
         { status: 200 }
       );
     }
@@ -66,7 +69,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
 
-    // データベース更新 + 読み取り層(Edge Config)への反映
+    // データベース更新 + 読み取り層(Workers KV)への反映
     await applyStatusEvents(validation.data);
 
     return NextResponse.json(

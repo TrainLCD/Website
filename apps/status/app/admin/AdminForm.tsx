@@ -412,7 +412,7 @@ export default function AdminForm({ locale, services, incidents }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(buildPayload()),
       });
-      const data = await res.json().catch(() => ({}));
+      const data = (await res.json().catch(() => ({}))) as { error?: string; details?: string };
       if (!res.ok) {
         setErrors([
           data.error || tr("更新に失敗しました", "Update failed"),

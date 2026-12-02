@@ -3,14 +3,12 @@
   "dockerComposeFile": "compose.yml",
   "service": "app",
   "workspaceFolder": "/workspace",
-  
   "customizations": {
     "vscode": {
       "extensions": [
         "dbaeumer.vscode-eslint",
         "esbenp.prettier-vscode",
-        "bradlc.vscode-tailwindcss",
-        "Prisma.prisma"
+        "bradlc.vscode-tailwindcss"
       ],
       "settings": {
         "terminal.integrated.defaultProfile.linux": "bash",
@@ -19,24 +17,19 @@
       }
     }
   },
-
-  "forwardPorts": [3000, 5432, 6379],
+  "forwardPorts": [
+    3000,
+    4321
+  ],
   "portsAttributes": {
     "3000": {
-      "label": "Next.js Dev Server",
-      "onAutoForward": "notify"
+      "label": "Status Worker"
     },
-    "5432": {
-      "label": "PostgreSQL"
-    },
-    "6379": {
-      "label": "Redis"
+    "4321": {
+      "label": "Astro LP"
     }
   },
-
-  "postCreateCommand": "sudo chown -R node:node /workspace && [ ! -d node_modules ] && npm install || echo 'Dependencies already installed'",
-  "postStartCommand": "npx prisma generate",
-
+  "postCreateCommand": "sudo chown -R node:node /workspace && npm ci && npm run db:migrate && npm run db:seed",
   "remoteUser": "node",
   "features": {
     "ghcr.io/devcontainers/features/git:1": {}

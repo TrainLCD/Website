@@ -2,7 +2,7 @@
 
 PC が無くてもスマホのブラウザだけで障害情報を登録・更新・復旧できる、ログイン保護された
 管理フォーム。データは公開 API と同じ共有ロジック(`app/server/lib/statusEvents.ts`)を通って
-PostgreSQL に保存され、Edge Config スナップショットも再構築される（公開ページは従来どおり
+D1 に保存され、Workers KV スナップショットも再構築される（公開ページは従来どおり
 `/api/status/snapshot` を 30 秒ポーリングして自動反映）。
 
 ## URL
@@ -17,7 +17,7 @@ PostgreSQL に保存され、Edge Config スナップショットも再構築さ
 | `STATUS_ADMIN_PASSWORD` | 管理画面のログインパスワード |
 | `STATUS_ADMIN_SESSION_SECRET` | セッション Cookie(HMAC) の署名鍵（十分に長いランダム文字列） |
 
-ローカルでは `apps/status/.env` に、本番では Vercel のプロジェクト環境変数に設定する。
+ローカルでは `apps/status/.dev.vars` に、本番ではステータス Worker の Secret に設定する。
 未設定の場合、ログイン API は 503 を返す。
 
 > 公開 API 用の `STATUS_UPDATE_API_KEY` は管理画面では使わない（ブラウザに露出させない）。

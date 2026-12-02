@@ -6,7 +6,9 @@
     "dev": "astro dev --host 0.0.0.0",
     "build": "astro build",
     "preview": "astro preview",
-    "lint": "eslint \"src/**/*.{ts,tsx}\""
+    "lint": "eslint \"src/**/*.{ts,tsx}\"",
+    "deploy": "npm run build && cf deploy dist",
+    "deploy:www": "cd www && cf deploy assets"
   },
   "dependencies": {
     "@astrojs/partytown": "^2.1.9",
@@ -19,6 +21,8 @@
   "devDependencies": {
     "@types/node": "^20.14.10",
     "eslint": "^8.57.0",
-    "typescript": "^5.6.3"
-  }
+    "typescript": "^5.6.3",
+    "cf": "1.0.0-rc.7"
+  },
+  "type": "module"
 }

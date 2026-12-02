@@ -151,7 +151,7 @@ Website/
 ├── packages/
 │   ├── eslint-config/
 │   └── typescript-config/
-└── prisma/          # データベーススキーマ
+└── prisma/          # D1 移行元の PostgreSQL スキーマ
 ```
 
 ## コーディング規約
@@ -188,14 +188,14 @@ Website/
 
 1. テストを単独で実行して詳細を確認してください
 2. 依存関係が正しくインストールされているか確認してください
-3. Prismaクライアントが生成されているか確認してください：`npm run postinstall`
+3. ローカル D1 のテーブルを確認するには `npm run db:migrate` を実行してください。
 
 ## 参考ドキュメント
 
 - [Next.js Documentation](https://nextjs.org/docs)
 - [Vitest Documentation](https://vitest.dev/)
 - [ESLint Documentation](https://eslint.org/docs/latest/)
-- [Prisma Documentation](https://www.prisma.io/docs)
+- [Cloudflare D1 Documentation](https://developers.cloudflare.com/d1/)
 
 ## まとめ
 
