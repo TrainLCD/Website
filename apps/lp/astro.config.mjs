@@ -1,4 +1,5 @@
 import { defineConfig } from 'astro/config';
+import partytown from '@astrojs/partytown';
 import preact from '@astrojs/preact';
 
 export default defineConfig({
@@ -6,6 +7,7 @@ export default defineConfig({
   build: { inlineStylesheets: 'always' },
   srcDir: './src',
   integrations: [
+    partytown({ config: { forward: ['dataLayer.push'] } }),
     preact({
       compat: true,
     }),
