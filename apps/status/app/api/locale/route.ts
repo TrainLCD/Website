@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { locale } = body;
+    const locale = body && typeof body === 'object' && 'locale' in body ? body.locale : undefined;
 
     // Validate locale
     if (locale !== 'ja' && locale !== 'en') {

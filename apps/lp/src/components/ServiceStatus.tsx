@@ -42,7 +42,9 @@ export const ServiceStatus = () => {
   useEffect(() => {
     const fetchStatus = async () => {
       try {
-        const response = await fetch(import.meta.env.PUBLIC_STATUS_API_URL);
+        const response = await fetch(
+          import.meta.env.PUBLIC_STATUS_API_URL || 'https://status.trainlcd.app/api/status/snapshot'
+        );
         if (!response.ok) {
           throw new Error('Failed to fetch status');
         }

@@ -72,22 +72,7 @@ const label = getStatusLabel(status, locale);
 
 ## Cache Considerations
 
-Edge Config snapshot keys include the locale to prevent language mixing
-(keys allow `[A-Za-z0-9_-]` only — no colons):
-
-```typescript
-// Services snapshot keys
-'status_services_ja'
-'status_services_en'
-
-// Incidents snapshot keys
-'status_incidents_ja'
-'status_incidents_en'
-```
-
-Individual incidents (`getIncidentBySlug`) are derived from the
-`status_incidents_<locale>` snapshot, falling back to PostgreSQL when the slug
-is not present in Edge Config.
+Workers KV keys include the locale, for example `v1:ja:services` and `v1:en:incidents`. Historical incident detail is retrieved by slug from D1 when absent from the recent snapshot.
 
 ## Testing
 

@@ -1,15 +1,15 @@
 import { nanoid } from "nanoid";
 import type { StatusType, LocaleText } from "../types";
-import { prisma } from "./prisma";
+import { env } from "cloudflare:workers";
 import { getServices } from "../repo/serviceRepository";
 import { getIncidentHistories } from "../repo/incidentRepository";
-import { writeSnapshotsToEdgeConfig } from "./edgeConfig";
+import { writeSnapshots } from "./snapshotCache";
 
 /**
  * ステータスイベント（サービス状態 / インシデント）の適用ロジック。
  *
  * `POST /api/status/events` と管理画面 API(`/api/admin/events`) の両方から使う
- * 共有コア。検証・DB 書き込み・Edge Config 再同期をここに集約し、エンドポイント側は
+ * 共有コア。検証・DB 書き込み・Workers KV 再同期をここに集約し、エンドポイント側は
  * 認証とペイロード組み立てに専念する。
  */
 
@@ -56,8 +56,8 @@ const MAX_SERVICES = 50;
 const MAX_INCIDENTS = 50;
 const MAX_UPDATES_PER_INCIDENT = 100;
 
-// Edge Config 反映の最大待機時間（best-effort）。これを超えても DB は正本なので応答を返す。
-const EDGE_CONFIG_REFRESH_TIMEOUT_MS = 5_000;
+// Workers KV 反映の最大待機時間（best-effort）。これを超えても DB は正本なので応答を返す。
+const SNAPSHOT_REFRESH_TIMEOUT_MS = 5_000;
 
 // ---- バリデーション関数 ----
 
@@ -114,7 +114,7 @@ function isValidUrl(url: string): boolean {
 }
 
 function validateServicePayload(
-  service: unknown
+  service: unknown,
 ): service is ServiceEventPayload {
   if (typeof service !== "object" || service === null) {
     return false;
@@ -145,7 +145,7 @@ function validateServicePayload(
 }
 
 function validateIncidentUpdatePayload(
-  update: unknown
+  update: unknown,
 ): update is IncidentUpdatePayload {
   if (typeof update !== "object" || update === null) {
     return false;
@@ -175,7 +175,7 @@ function validateIncidentUpdatePayload(
 }
 
 function validateIncidentPayload(
-  incident: unknown
+  incident: unknown,
 ): incident is IncidentEventPayload {
   if (typeof incident !== "object" || incident === null) {
     return false;
@@ -194,7 +194,7 @@ function validateIncidentPayload(
   }
   if (
     !i.affectedServiceIds.every(
-      (id: unknown) => typeof id === "string" && id.length <= MAX_STRING_LENGTH
+      (id: unknown) => typeof id === "string" && id.length <= MAX_STRING_LENGTH,
     )
   ) {
     return false;
@@ -233,7 +233,11 @@ function validateIncidentPayload(
   ) {
     return false;
   }
-  if (i.cause !== undefined && i.cause !== null && !isValidLocaleText(i.cause)) {
+  if (
+    i.cause !== undefined &&
+    i.cause !== null &&
+    !isValidLocaleText(i.cause)
+  ) {
     return false;
   }
   if (
@@ -261,10 +265,8 @@ function validateIncidentPayload(
 }
 
 export function validatePayload(
-  body: unknown
-):
-  | { valid: true; data: StatusEventPayload }
-  | { valid: false; error: string } {
+  body: unknown,
+): { valid: true; data: StatusEventPayload } | { valid: false; error: string } {
   if (typeof body !== "object" || body === null) {
     return {
       valid: false,
@@ -343,193 +345,156 @@ function generateSlug(title: string): string {
   return `${baseSlug || "incident"}-${nanoid(10)}`;
 }
 
-// ---- DB 更新 ----
+// D1 の単一パラメーターの上限（2 MB）に収まる UTF-8 の JSON 配列に分ける。
+function* jsonChunks<T>(items: T[]) {
+  const encoder = new TextEncoder();
+  let rows: string[] = [];
+  let bytes = 2;
+  for (const item of items) {
+    const row = JSON.stringify(item);
+    const size = encoder.encode(row).byteLength + 1;
+    if (rows.length && bytes + size > 1_000_000) {
+      yield `[${rows.join(",")}]`;
+      rows = [];
+      bytes = 2;
+    }
+    rows.push(row);
+    bytes += size;
+  }
+  if (rows.length) yield `[${rows.join(",")}]`;
+}
 
-// サービスステータスの更新
-export async function updateServices(
-  services: ServiceEventPayload[]
-): Promise<void> {
-  await prisma.$transaction(async (tx) => {
-    await Promise.all(
-      services.map(async (service) => {
-        const statusSince = service.statusSince
-          ? new Date(service.statusSince)
-          : new Date();
+// 一つのイベントに含まれる全変更を一つの D1 トランザクションで確定する。
+async function persistEvents(payload: StatusEventPayload): Promise<void> {
+  const db = env.DB;
+  const now = new Date().toISOString();
+  const statements: D1PreparedStatement[] = [];
 
-        // サービス定義が存在することを確認
-        const serviceDefinition = await tx.serviceDefinition.findUnique({
-          where: { id: service.serviceId },
-        });
-
-        if (!serviceDefinition) {
-          throw new Error(`サービスID ${service.serviceId} が見つかりません`);
-        }
-
-        // 既存のスナップショットを取得
-        const existingSnapshot = await tx.serviceStatusSnapshot.findFirst({
-          where: { serviceId: service.serviceId },
-          orderBy: { createdAt: "desc" },
-        });
-
-        // 新しいスナップショットを作成（ステータスが変更された場合のみ）
-        if (!existingSnapshot || existingSnapshot.status !== service.status) {
-          await tx.serviceStatusSnapshot.create({
-            data: {
-              serviceId: service.serviceId,
-              status: service.status,
-              summaryJa: service.summary.ja,
-              summaryEn: service.summary.en,
-              statusSince: statusSince,
-            },
-          });
-        } else {
-          // ステータスが同じ場合はサマリーのみ更新
-          await tx.serviceStatusSnapshot.update({
-            where: { id: existingSnapshot.id },
-            data: {
-              summaryJa: service.summary.ja,
-              summaryEn: service.summary.en,
-            },
-          });
-        }
-      })
+  for (const service of payload.services ?? []) {
+    // 最新行が同じ状態なら、その行の開始時刻を保持して説明だけを更新する。
+    statements.push(
+      db
+        .prepare(
+          `
+      INSERT INTO service_status_snapshots
+        (id, service_id, status, summary_ja, summary_en, status_since, updated_at, created_at)
+      VALUES ((SELECT CASE WHEN status = ? THEN id END FROM service_status_snapshots
+               WHERE service_id = ? ORDER BY created_at DESC, id DESC LIMIT 1), ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET summary_ja = excluded.summary_ja,
+        summary_en = excluded.summary_en, updated_at = excluded.updated_at
+    `,
+        )
+        .bind(
+          service.status,
+          service.serviceId,
+          service.serviceId,
+          service.status,
+          service.summary.ja,
+          service.summary.en,
+          service.statusSince
+            ? new Date(service.statusSince).toISOString()
+            : now,
+          now,
+          now,
+        ),
     );
-  });
+  }
+
+  for (const incident of payload.incidents ?? []) {
+    const id = incident.id || generateId();
+    statements.push(
+      db
+        .prepare(
+          `
+      INSERT INTO incident_histories
+        (id, slug, incident_impact, title_ja, title_en, description_ja, description_en, started_at,
+         resolved_at, cause_ja, cause_en, external_link, published_at, updated_at, created_at, last_notified_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET incident_impact = excluded.incident_impact,
+        title_ja = excluded.title_ja, title_en = excluded.title_en,
+        description_ja = excluded.description_ja, description_en = excluded.description_en,
+        started_at = excluded.started_at, resolved_at = excluded.resolved_at, cause_ja = excluded.cause_ja,
+        cause_en = excluded.cause_en, external_link = excluded.external_link,
+        updated_at = excluded.updated_at, last_notified_at = excluded.last_notified_at
+    `,
+        )
+        .bind(
+          id,
+          incident.slug || generateSlug(incident.title.ja),
+          incident.impact,
+          incident.title.ja,
+          incident.title.en,
+          incident.description.ja,
+          incident.description.en,
+          new Date(incident.startedAt).toISOString(),
+          incident.resolvedAt
+            ? new Date(incident.resolvedAt).toISOString()
+            : null,
+          incident.cause?.ja || null,
+          incident.cause?.en || null,
+          incident.externalLink || null,
+          now,
+          now,
+          now,
+          now,
+        ),
+    );
+
+    statements.push(
+      db
+        .prepare("DELETE FROM affected_services WHERE incident_id = ?")
+        .bind(id),
+    );
+    for (const ids of jsonChunks([...new Set(incident.affectedServiceIds)])) {
+      statements.push(
+        db
+          .prepare(
+            `
+          INSERT INTO affected_services (incident_id, service_id, created_at)
+          SELECT ?, value, ? FROM json_each(?)
+        `,
+          )
+          .bind(id, now, ids),
+      );
+    }
+
+    if (incident.updates?.length) {
+      const updates = incident.updates.map((update) => ({
+        id: update.id || generateId(),
+        status: update.status,
+        body: update.body,
+        createdAt: update.createdAt
+          ? new Date(update.createdAt).toISOString()
+          : now,
+      }));
+      // 所属先を変更しようとした場合、DB のトリガーがバッチ全体を取り消す。
+      for (const chunk of jsonChunks(updates)) {
+        statements.push(
+          db
+            .prepare(
+              `
+            INSERT INTO incident_updates (id, incident_id, status, body_ja, body_en, created_at)
+            SELECT value ->> '$.id', ?, value ->> '$.status', value ->> '$.body.ja',
+                   value ->> '$.body.en', value ->> '$.createdAt' FROM json_each(?) WHERE true
+            ON CONFLICT(id) DO UPDATE SET incident_id = excluded.incident_id, status = excluded.status,
+              body_ja = excluded.body_ja, body_en = excluded.body_en
+          `,
+            )
+            .bind(id, chunk),
+        );
+      }
+    }
+  }
+  if (statements.length) await db.batch(statements);
 }
 
-// インシデントの更新
-export async function updateIncidents(
-  incidents: IncidentEventPayload[]
-): Promise<void> {
-  await Promise.all(
-    incidents.map(async (incident) => {
-      await prisma.$transaction(async (tx) => {
-        const incidentId = incident.id || generateId();
-        const slug = incident.slug || generateSlug(incident.title.ja);
-        const now = new Date();
-
-        // インシデントのupsert
-        const existingIncident = incident.id
-          ? await tx.incidentHistory.findUnique({ where: { id: incident.id } })
-          : null;
-
-        if (existingIncident) {
-          // 既存インシデントの更新
-          await tx.incidentHistory.update({
-            where: { id: incidentId },
-            data: {
-              incidentImpact: incident.impact,
-              titleJa: incident.title.ja,
-              titleEn: incident.title.en,
-              descriptionJa: incident.description.ja,
-              descriptionEn: incident.description.en,
-              startedAt: new Date(incident.startedAt),
-              resolvedAt: incident.resolvedAt
-                ? new Date(incident.resolvedAt)
-                : null,
-              causeJa: incident.cause?.ja || null,
-              causeEn: incident.cause?.en || null,
-              externalLink: incident.externalLink || null,
-              lastNotifiedAt: now,
-            },
-          });
-        } else {
-          // 新規インシデントの作成
-          await tx.incidentHistory.create({
-            data: {
-              id: incidentId,
-              slug: slug,
-              incidentImpact: incident.impact,
-              titleJa: incident.title.ja,
-              titleEn: incident.title.en,
-              descriptionJa: incident.description.ja,
-              descriptionEn: incident.description.en,
-              publishedAt: now,
-              startedAt: new Date(incident.startedAt),
-              resolvedAt: incident.resolvedAt
-                ? new Date(incident.resolvedAt)
-                : null,
-              causeJa: incident.cause?.ja || null,
-              causeEn: incident.cause?.en || null,
-              externalLink: incident.externalLink || null,
-              lastNotifiedAt: now,
-            },
-          });
-        }
-
-        // 影響を受けるサービスの更新
-        // 既存の関連付けを削除して新しく作成
-        await tx.affectedService.deleteMany({
-          where: { incidentId: incidentId },
-        });
-
-        if (incident.affectedServiceIds.length > 0) {
-          await tx.affectedService.createMany({
-            data: incident.affectedServiceIds.map((serviceId) => ({
-              incidentId: incidentId,
-              serviceId: serviceId,
-            })),
-            skipDuplicates: true,
-          });
-        }
-
-        // インシデント更新の追加
-        if (incident.updates && incident.updates.length > 0) {
-          for (const update of incident.updates) {
-            const updateId = update.id || generateId();
-            const createdAt = update.createdAt
-              ? new Date(update.createdAt)
-              : now;
-
-            // 既存の更新があれば更新、なければ作成
-            if (update.id) {
-              const existingUpdate = await tx.incidentUpdate.findUnique({
-                where: { id: update.id },
-                select: { incidentId: true },
-              });
-
-              if (existingUpdate) {
-                // 別インシデントに属する update.id で他履歴を書き換えられないようにする
-                if (existingUpdate.incidentId !== incidentId) {
-                  throw new Error("別インシデントの更新 ID は使用できません");
-                }
-                await tx.incidentUpdate.update({
-                  where: { id: updateId },
-                  data: {
-                    status: update.status,
-                    bodyJa: update.body.ja,
-                    bodyEn: update.body.en,
-                  },
-                });
-                continue;
-              }
-            }
-
-            // 新規更新の作成
-            await tx.incidentUpdate.create({
-              data: {
-                id: updateId,
-                incidentId: incidentId,
-                status: update.status,
-                bodyJa: update.body.ja,
-                bodyEn: update.body.en,
-                createdAt: createdAt,
-              },
-            });
-          }
-        }
-      });
-    })
-  );
-}
-
-// DB の最新状態から各ロケールのスナップショットを再構築し、Edge Config へ反映する。
-// 公開ページはこの Edge Config スナップショットを読む（ポーリング）ため、
+// DB の最新状態から各ロケールのスナップショットを再構築し、Workers KV へ反映する。
+// 公開ページはこの Workers KV スナップショットを読む（ポーリング）ため、
 // 障害更新の内容がここで読み取り層へ反映される。
-export async function refreshEdgeConfigSnapshots(): Promise<void> {
+export async function refreshSnapshots(): Promise<void> {
   const locales = ["ja", "en"] as const;
 
-  // DB から最新データを取得（Edge Config キャッシュをバイパス）
+  // DB から最新データを取得（Workers KV キャッシュをバイパス）
   const snapshots = await Promise.all(
     locales.map(async (locale) => {
       const [services, incidents] = await Promise.all([
@@ -537,49 +502,41 @@ export async function refreshEdgeConfigSnapshots(): Promise<void> {
         getIncidentHistories(locale, { skipCache: true }),
       ]);
       return { locale, services, incidents };
-    })
+    }),
   );
 
-  await writeSnapshotsToEdgeConfig(snapshots);
-  console.log("[StatusEvents] Edge Config のスナップショットを更新しました");
+  await writeSnapshots(snapshots);
+  console.log("[StatusEvents] Workers KV のスナップショットを更新しました");
 }
 
 /**
- * 検証済みペイロードを適用する: DB を更新し、読み取り層(Edge Config)へ反映する。
+ * 検証済みペイロードを適用する: DB を更新し、読み取り層(Workers KV)へ反映する。
  *
- * DB は正本なので、Edge Config への反映失敗・遅延はリクエスト全体を失敗させない
+ * DB は正本なので、Workers KV への反映失敗・遅延はリクエスト全体を失敗させない
  * （best-effort + タイムアウト）。DB 更新自体が失敗した場合は例外を送出する。
  */
 export async function applyStatusEvents(
-  payload: StatusEventPayload
+  payload: StatusEventPayload,
 ): Promise<void> {
-  // サービスステータスの更新
-  if (payload.services && payload.services.length > 0) {
-    await updateServices(payload.services);
-  }
+  await persistEvents(payload);
 
-  // インシデントの更新
-  if (payload.incidents && payload.incidents.length > 0) {
-    await updateIncidents(payload.incidents);
-  }
-
-  // 読み取り層(Edge Config)へ反映。DB は既に更新済み（正本）なので、
-  // Edge Config への反映失敗・遅延はリクエスト全体を失敗させない。
+  // 読み取り層(Workers KV)へ反映。DB は既に更新済み（正本）なので、
+  // Workers KV への反映失敗・遅延はリクエスト全体を失敗させない。
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
-      refreshEdgeConfigSnapshots(),
+      refreshSnapshots(),
       new Promise<never>((_, reject) => {
         refreshTimer = setTimeout(
-          () => reject(new Error("Edge Config refresh timeout")),
-          EDGE_CONFIG_REFRESH_TIMEOUT_MS
+          () => reject(new Error("Workers KV refresh timeout")),
+          SNAPSHOT_REFRESH_TIMEOUT_MS,
         );
       }),
     ]);
   } catch (error) {
     console.error(
-      '[StatusEvents] Edge Config の更新に失敗しました（DB は更新済み。`{"refresh":true}` で再同期可能）:',
-      error
+      '[StatusEvents] Workers KV の更新に失敗しました（DB は更新済み。`{"refresh":true}` で再同期可能）:',
+      error,
     );
   } finally {
     clearTimeout(refreshTimer);

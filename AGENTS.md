@@ -151,7 +151,7 @@ Website/
 ├── packages/
 │   ├── eslint-config/
 │   └── typescript-config/
-└── prisma/          # データベーススキーマ
+└── prisma/          # D1 移行元の PostgreSQL スキーマ
 ```
 
 ## コーディング規約
@@ -188,14 +188,14 @@ Website/
 
 1. テストを単独で実行して詳細を確認してください
 2. 依存関係が正しくインストールされているか確認してください
-3. Prismaクライアントが生成されているか確認してください：`npm run postinstall`
+3. ローカル D1 のテーブルを確認するには `npm run db:migrate` を実行してください。
 
 ## 参考ドキュメント
 
 - [Next.js Documentation](https://nextjs.org/docs)
 - [Vitest Documentation](https://vitest.dev/)
 - [ESLint Documentation](https://eslint.org/docs/latest/)
-- [Prisma Documentation](https://www.prisma.io/docs)
+- [Cloudflare D1 Documentation](https://developers.cloudflare.com/d1/)
 
 ## まとめ
 
@@ -211,3 +211,15 @@ Website/
 - 「なし」・空欄・テンプレートコメントのみのPRは認めません。チャットからの依頼でも同じです。リリース・同期PRは含まれる変更のIssueを再利用できますが、未完了のIssueを閉じないでください。
 - 既存PRの更新時も不足する参照を補い、有効な参照と説明を維持してください。重複はリポジトリ名とIssue番号の組で確認してください。作成・更新後はPR本文を再取得して紐づけを確認してください。
 - PRは `@TinyKitten` にアサインし、`.github/pull_request_template.md`に従ってください。PR作成手順やスキルを追加・更新する場合も、この必須手順と整合させてください。
+
+## PR 提出前のローカルレビュー
+
+すべての PR で、提出前にコーディングエージェントがローカルの作業ツリーでベースブランチとの全差分をレビューする。人・Bot・エージェントによる提出、ドラフト、依存更新、リリース・カナリアも対象とする。自動作成元で実行できない場合は、担当者がローカルレビューを手配する。
+
+要修正の指摘を解消し、最終差分を再レビューしてから提出する。新しいコミットを push した場合やベースブランチを変更した場合は再レビューし、本文の記録を更新する。テストや GitHub 上のレビューは別途、既存の要件に従う。
+
+PR 本文には確認内容と指摘への対応を記載し、次の形式の行を1つ添える。SHA は `git rev-parse HEAD` の完全な値を使い、プレースホルダーは実際の値に置き換える。
+
+```text
+Local-Agent-Review: PASS <head SHA> <base branch> by <agent name>
+```

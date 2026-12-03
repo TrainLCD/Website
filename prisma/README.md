@@ -1,44 +1,12 @@
-# Database Schema Documentation
+# Legacy PostgreSQL schema
 
-This directory contains the Prisma schema and migrations for the TrainLCD status database.
+The schema and migrations in this directory describe the source database used before the Cloudflare D1 cutover. They document the tables read by the import command.
+
+The active schema is in [apps/status/migrations](../apps/status/migrations). Follow the [status app migration guide](../apps/status/README.md) to import records and verify their contents.
 
 ## Entity Relationship Diagram
 
 For a visual representation of the database structure and relationships, see [ER_DIAGRAM.md](./ER_DIAGRAM.md).
-
-## Prerequisites
-
-- PostgreSQL 12 or later
-- Node.js 18 or later
-
-## Setup
-
-1. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-2. **Configure database connection**
-   
-   Copy `.env.example` to `.env` and update the `DATABASE_URL`:
-   ```bash
-   cp .env.example .env
-   ```
-   
-   Edit `.env` and set your PostgreSQL connection string:
-   ```
-   DATABASE_URL="postgresql://user:password@localhost:5432/database_name?schema=public"
-   ```
-
-3. **Run migrations**
-   ```bash
-   npx prisma migrate dev
-   ```
-
-4. **Generate Prisma Client**
-   ```bash
-   npx prisma generate
-   ```
 
 ## Database Schema Overview
 
@@ -98,45 +66,3 @@ Junction table linking incidents to affected services (many-to-many).
 - `incident_id` (FK): References incident_histories
 - `service_id` (FK): References service_definitions
 - Composite primary key on (incident_id, service_id)
-
-## Development Commands
-
-### View data in Prisma Studio
-```bash
-npx prisma studio
-```
-
-### Create a new migration
-```bash
-npx prisma migrate dev --name migration_name
-```
-
-### Reset database (⚠️ destroys all data)
-```bash
-npx prisma migrate reset
-```
-
-### Apply migrations to production
-```bash
-npx prisma migrate deploy
-```
-
-### Format schema file
-```bash
-npx prisma format
-```
-
-## Design Principles
-
-1. **Normalization**: Data is properly normalized to avoid redundancy
-2. **Bilingual Support**: Separate columns for Japanese (`_ja`) and English (`_en`) text
-3. **Referential Integrity**: Foreign keys with cascading deletes maintain data consistency
-4. **Indexing**: Strategic indexes on frequently queried columns (slug, publishedAt, etc.)
-5. **Audit Trail**: Timestamps (createdAt, updatedAt) on all tables
-
-## Integration Notes
-
-- Prisma Client should only be used in **Node.js runtime** (not in browser/edge)
-- The schema mirrors the TypeScript types in `packages/data/index.ts`
-- Current implementation does not modify UI/API behavior - it only prepares the database structure
-- Future work will migrate data from the static data file to the database

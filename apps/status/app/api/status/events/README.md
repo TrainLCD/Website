@@ -2,11 +2,11 @@
 
 ## 概要
 
-`POST /api/status/events` は、サービスのステータスとインシデント情報を更新するためのAPIエンドポイントです。更新されたデータはデータベース（PostgreSQL）に永続化され（正本）、読み取り層である Vercel Edge Config のスナップショット（ja/en）が再構築されます。公開ページは Edge Config を定期ポーリングして最新状態を取得します。
+`POST /api/status/events` は、サービスのステータスとインシデント情報を更新するためのAPIエンドポイントです。更新されたデータはデータベース（Cloudflare D1）に永続化され（正本）、読み取り層である Workers KV のスナップショット（ja/en）が再構築されます。公開ページは Workers KV を定期ポーリングして最新状態を取得します。
 
 ## 認証
 
-環境変数 `STATUS_UPDATE_API_KEY` が設定されている場合、APIキー認証が必要です。
+本番では Worker Secret `STATUS_UPDATE_API_KEY` が必須です。未設定時は HTTP 503 を返します。
 
 ```bash
 # リクエストヘッダーに API キーを含める
@@ -34,7 +34,7 @@ POST /api/status/events
 
 ### 再同期（リフレッシュ）
 
-DB を変更せず、現在の DB 状態から Edge Config のスナップショットを再構築させる場合は、以下のペイロードを送ります（初期ブートストラップ・復旧用）。`npm run sync-edge-config` でも実行できます。
+DB を変更せず、現在の DB 状態から Workers KV のスナップショットを再構築させる場合は、以下のペイロードを送ります（初期ブートストラップ・復旧用）。`npm run sync-snapshots` でも実行できます。
 
 ```json
 { "refresh": true }
@@ -274,33 +274,21 @@ curl -X POST http://localhost:3000/api/status/events \
 1. APIリクエストを受信
 2. API キー認証（環境変数が設定されている場合）
 3. リクエストボディのバリデーション
-4. データベース更新（Prisma経由、正本）
+4. データベース更新（D1 のアトミックなバッチ）
    - サービスステータスのupsert
    - インシデント情報のupsert
    - インシデント更新の作成/更新
    - 影響を受けるサービスの関連付け
 5. DB の最新状態から各ロケール（ja/en）のスナップショットを再構築
-6. Edge Config へスナップショットを upsert（読み取り層）
+6. Workers KV へスナップショットを upsert（読み取り層）
    - 書き込み失敗は best-effort（DB は更新済みなのでリクエストは 200。`{ "refresh": true }` で再同期可能）
-7. 公開ページが `/api/status/snapshot?locale=...` を定期ポーリングして Edge Config から最新状態を取得
+7. 公開ページが `/api/status/snapshot?locale=...` を定期ポーリングして Workers KV から最新状態を取得
 
 ## 環境変数
 
 ```bash
-# API キー認証（オプション）
+# 本番の Worker Secret
 STATUS_UPDATE_API_KEY=your-secret-api-key
-
-# データベース接続（正本）
-DATABASE_URL=postgresql://user:password@localhost:5432/database
-
-# Edge Config 読み取り（Vercel が Edge Config をリンクすると自動設定）
-EDGE_CONFIG=https://edge-config.vercel.com/ecfg_xxx?token=yyy
-
-# Edge Config 書き込み（events からのスナップショット反映に必要）
-# EDGE_CONFIG_ID は EDGE_CONFIG から自動抽出されるため省略可能
-VERCEL_API_TOKEN=xxxxxxxx
-# EDGE_CONFIG_ID=ecfg_xxx
-# VERCEL_TEAM_ID=team_xxx   # チーム所有の Edge Config の場合のみ
 ```
 
 ## セキュリティ考慮事項
@@ -328,6 +316,6 @@ npm run test
 
 ## 関連ドキュメント
 
-- [Edge Config / Polling Architecture](../../../EDGE_CONFIG.md) - 読み取り層とポーリングの詳細
-- [I18N Implementation](../../../I18N_IMPLEMENTATION.md) - 国際化実装の詳細
-- [Prisma Schema](../../../../../prisma/schema.prisma) - データベーススキーマ
+- [Workers KV / Polling Architecture](../../../../README.md) - 読み取り層とポーリングの詳細
+- [I18N Implementation](../../../../I18N_IMPLEMENTATION.md) - 国際化実装の詳細
+- [D1 Schema](../../../../migrations/0001_status.sql) - データベーススキーマ
