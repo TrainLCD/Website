@@ -18,7 +18,7 @@
   "dependencies": {
     "dayjs": "^1.11.10",
     "nanoid": "^5.1.16",
-    "next": "^16.4.3",
+    "next": "^16.4.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
