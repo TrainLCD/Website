@@ -1,0 +1,177 @@
+/* TrainLCD/Website Footer.module.css at 79f572b */
+.footer-container { font: normal 1rem Roboto, "Noto Sans JP", sans-serif }
+.footer-container p { margin: 0 }
+.footer-container a { font-weight: normal }
+.footer-container a:hover { text-decoration: none }
+.footer-container {
+  background-color: var(--color-surface);
+  border-top: 1px solid var(--color-line);
+  padding: 40px 24px;
+  z-index: 1;
+}
+
+@media (min-width: 768px) {
+  .footer-container {
+    padding: 56px 64px;
+  }
+}
+
+.footer-inner {
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+}
+
+.footer-top {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+@media (min-width: 768px) {
+  .footer-top {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 64px;
+  }
+}
+
+.footer-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.footer-appInfo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer-appLogo {
+  width: 25.26px;
+  height: 32px;
+}
+
+.footer-appName {
+  font-size: 1.375rem;
+  color: var(--color-navy);
+  font-weight: bold;
+  line-height: 1;
+}
+
+.footer-description {
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  color: var(--color-body);
+  max-width: 420px;
+}
+
+.footer-socialList {
+  display: flex;
+  gap: 16px;
+}
+
+/* 各ロゴは白塗りの SVG なので、ライト背景ではネイビーのチップに載せる */
+.footer-socialLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background-color: var(--color-navy);
+  opacity: 0.85;
+  transition: 250ms;
+}
+
+.footer-socialLink:hover {
+  opacity: 1;
+}
+
+.footer-twitterIcon {
+  width: 24px;
+  height: 19.75px;
+}
+
+.footer-discordIcon {
+  width: 26.06px;
+  height: 19.75px;
+}
+
+/* 右下の TinyKitten バナー。背景は透明にし、描画色(currentColor)をネイビーにする */
+.footer-productLink {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-navy);
+  opacity: 0.85;
+  transition: 250ms;
+}
+
+.footer-productLink:hover {
+  opacity: 1;
+}
+
+.footer-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 24px;
+}
+
+@media (min-width: 768px) {
+  .footer-columns {
+    display: flex;
+    gap: 64px;
+  }
+}
+
+.footer-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.footer-columnHeading {
+  font-size: 0.8125rem;
+  font-weight: bold;
+  letter-spacing: 0.1em;
+  color: var(--color-navy);
+}
+
+.footer-link {
+  font-size: 0.875rem;
+  color: var(--color-body);
+  text-decoration: none;
+  transition: color 250ms;
+}
+
+.footer-link:hover {
+  color: var(--color-navy);
+}
+
+.footer-divider {
+  width: 100%;
+  height: 1px;
+  margin: 32px 0 24px;
+  background-color: var(--color-line);
+}
+
+.footer-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+@media (min-width: 768px) {
+  .footer-bottom {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
+
+.footer-copyright {
+  font-size: 0.75rem;
+  color: var(--color-body);
+  /* 2 行固定の小さな表記なので、ヒーロー説明文と同様に少し詰める */
+  line-height: 1.5;
+}
