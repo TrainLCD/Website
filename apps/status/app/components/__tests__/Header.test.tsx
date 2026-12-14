@@ -19,6 +19,8 @@ describe('共通ヘッダー', () => {
     expect(html).toContain('href="https://trainlcd.app/#devices"');
     expect(html).toContain('href="https://trainlcd.app/#download"');
     expect(html).toContain('Switch to Japanese');
+    expect(html).toContain('>日本語</button>');
+    expect(html).toContain('>English</button>');
     expect(html).toContain('Download for free');
     expect(html).not.toContain('href="/"');
     expect(html).not.toContain('href="https://status.trainlcd.app"');
