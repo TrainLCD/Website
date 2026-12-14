@@ -1,0 +1,13 @@
+---
+import Footer from '@repo/site-layout/Footer';
+import Header from '@repo/site-layout/Header';
+import { ServiceStatus } from '@repo/site-layout/ServiceStatus';
+
+const endpoint = import.meta.env.PUBLIC_STATUS_API_URL || 'https://status.trainlcd.app/api/status/snapshot';
+---
+
+<Header>
+  <ServiceStatus client:load endpoint={endpoint} />
+</Header>
+<slot />
+<Footer />

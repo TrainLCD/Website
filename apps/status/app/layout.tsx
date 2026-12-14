@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import './styles/global.css';
 import { detectLocale } from './server/lib/locale';
+import Header from '@repo/site-layout/Header';
+import { ServiceStatus } from '@repo/site-layout/ServiceStatus';
+import Footer from '@repo/site-layout/Footer';
+import LanguageSwitcher from './components/client/LanguageSwitcher';
 import GoogleAnalytics from './components/GoogleAnalytics';
 
 export const metadata: Metadata = {
@@ -42,9 +46,16 @@ export default async function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="bg-white min-h-screen flex flex-col items-center text-neutral-800">
+      <body className="bg-white min-h-screen flex flex-col items-center pt-16 text-neutral-800">
         <GoogleAnalytics />
+        <Header locale={locale} lpOrigin="https://trainlcd.app">
+          <ServiceStatus locale={locale} local endpoint={`/api/status/snapshot?locale=${locale}`} />
+        </Header>
+        <div className="mt-4 flex w-full max-w-[1328px] justify-end px-3 md:px-16">
+          <LanguageSwitcher currentLocale={locale} />
+        </div>
         {children}
+        <Footer site="status" locale={locale} />
       </body>
     </html>
   );

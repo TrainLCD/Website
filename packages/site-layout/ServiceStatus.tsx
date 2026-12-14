@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'preact/hooks';
+'use client';
+
+import { useEffect, useState } from 'react';
 import styles from './ServiceStatus.module.css';
 import { ErrorIcon } from './icons/Error';
 import { WarningIcon } from './icons/Warning';
@@ -36,15 +38,29 @@ type Snapshot = {
   statusLabel: StatusType;
 };
 
-export const ServiceStatus = () => {
+const englishStatusText: Record<StatusType, string> = {
+  operational: 'Operational',
+  partiallyMaintenance: 'Partial maintenance',
+  maintenance: 'Maintenance',
+  partiallyDegraded: 'Partially degraded',
+  degraded: 'Degraded',
+  outage: 'Outage',
+  unknown: 'Investigating',
+};
+
+type ServiceStatusProps = {
+  endpoint: string;
+  locale?: 'ja' | 'en';
+  local?: boolean;
+};
+
+export const ServiceStatus = ({ endpoint, locale = 'ja', local = false }: ServiceStatusProps) => {
   const [statusLabel, setStatusLabel] = useState<StatusType | null>(null);
 
   useEffect(() => {
     const fetchStatus = async () => {
       try {
-        const response = await fetch(
-          import.meta.env.PUBLIC_STATUS_API_URL || 'https://status.trainlcd.app/api/status/snapshot'
-        );
+        const response = await fetch(endpoint);
         if (!response.ok) {
           throw new Error('Failed to fetch status');
         }
@@ -57,7 +73,7 @@ export const ServiceStatus = () => {
     };
 
     fetchStatus();
-  }, []);
+  }, [endpoint]);
 
   const StatusIcon = () => {
     if (statusLabel === null) {
@@ -84,15 +100,15 @@ export const ServiceStatus = () => {
   return (
     <a
       className={styles.container}
-      href="https://status.trainlcd.app"
+      href={local ? '/' : 'https://status.trainlcd.app'}
       rel="noopener noreferrer"
-      target="_blank"
+      target={local ? undefined : '_blank'}
     >
-      <span className={styles.label}>障害情報</span>
+      <span className={styles.label}>{locale === 'ja' ? '障害情報' : 'Status'}</span>
       {statusLabel !== null && (
         <span className={styles.status}>
           <StatusIcon />
-          <span className={styles.statusText}>{statusText[statusLabel]}</span>
+          <span className={styles.statusText}>{(locale === 'ja' ? statusText : englishStatusText)[statusLabel]}</span>
         </span>
       )}
     </a>

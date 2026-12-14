@@ -1,5 +1,3 @@
-import Header from "../components/Header";
-import Footer from "../components/Footer";
 import { detectLocale } from "../server/lib/locale";
 import { getServices } from "../server/repo/serviceRepository";
 import { getIncidentHistories } from "../server/repo/incidentRepository";
@@ -38,7 +36,6 @@ export default async function AdminPage() {
 
   return (
     <>
-      <Header locale={locale} />
       <main className="flex flex-col items-center md:p-8 p-4 md:mt-8 mt-4 md:mb-32 mb-16">
         <AdminForm
           locale={locale}
@@ -46,7 +43,6 @@ export default async function AdminPage() {
           incidents={adminIncidents}
         />
       </main>
-      <Footer locale={locale} />
     </>
   );
 }

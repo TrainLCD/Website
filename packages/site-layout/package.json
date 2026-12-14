@@ -1,0 +1,21 @@
+{
+  "name": "@repo/site-layout",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./DiscordLogo": "./DiscordLogo.tsx",
+    "./Header": "./Header.tsx",
+    "./ServiceStatus": "./ServiceStatus.tsx",
+    "./Footer": "./Footer.tsx"
+  },
+  "scripts": {
+    "lint": "eslint \"**/*.tsx\" --max-warnings=0"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0"
+  },
+  "dependencies": {
+    "@repo/site-navigation": "*"
+  }
+}
