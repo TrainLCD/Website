@@ -118,7 +118,7 @@ Run `npm run db:migrate` and `npm run db:seed` to initialize local D1. Productio
 ## Contributing
 
 - Discuss ideas via Issues/Discussions before large changes.
-- Create feature branches such as `feat/<topic>`.
+- Create feature branches such as `feature/<description>`.
 - Ensure lint/tests/build all succeed before opening a PR.
 - Include a summary, screenshots (if applicable), and test results in the PR description.
 
