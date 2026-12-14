@@ -41,7 +41,7 @@ type HeaderProps = {
 
 const Header = ({ locale }: HeaderProps) => {
   return (
-    <header className="sticky top-0 z-50 flex h-16 w-full items-center border-b border-[#e5e7eb] bg-white/[0.88] px-6 backdrop-blur-md md:px-16">
+    <header className="sticky top-0 z-50 flex h-16 w-full items-center border-b border-[#e5e7eb] bg-white/[0.88] px-3 backdrop-blur-md md:px-16">
       <div className="mx-auto flex w-full max-w-[1200px] items-center gap-3 md:gap-6">
         <Link className="inline-flex shrink-0 items-center" href="/">
           <AppLogo className="h-8 w-auto" />
@@ -71,7 +71,7 @@ const Header = ({ locale }: HeaderProps) => {
           <LanguageSwitcher currentLocale={locale} />
           <a
             href={`${LP_ORIGIN}/#download`}
-            className="hidden h-10 items-center whitespace-nowrap rounded-full bg-[#008ffe] px-5 text-sm font-bold text-white no-underline transition duration-[250ms] hover:brightness-110 md:inline-flex"
+            className="hidden h-10 items-center whitespace-nowrap rounded-full bg-[#105e73] px-6 text-sm font-bold text-white no-underline transition duration-[250ms] hover:brightness-110 md:inline-flex"
           >
             {CTA_LABEL[locale]}
           </a>
