@@ -57,7 +57,8 @@ export default function LanguageSwitcher({ currentLocale }: LanguageSwitcherProp
         aria-label="Switch to Japanese"
         aria-pressed={locale === 'ja'}
       >
-        日本語
+        <span className="min-[480px]:hidden">JA</span>
+        <span className="hidden min-[480px]:inline">日本語</span>
       </button>
       <button
         onClick={() => handleLocaleChange('en')}
@@ -66,7 +67,8 @@ export default function LanguageSwitcher({ currentLocale }: LanguageSwitcherProp
         aria-label="Switch to English"
         aria-pressed={locale === 'en'}
       >
-        English
+        <span className="min-[480px]:hidden">EN</span>
+        <span className="hidden min-[480px]:inline">English</span>
       </button>
     </div>
   );

@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import StatusHeader from '../StatusHeader';
 import Header from '@repo/site-layout/Header';
 import { ServiceStatus } from '@repo/site-layout/ServiceStatus';
 
@@ -13,15 +14,13 @@ describe('共通ヘッダー', () => {
     expect(html).toContain('無料でダウンロード');
   });
 
-  it('statusでは言語を引き継ぎ、障害情報だけがstatus内を指す', () => {
-    const html = renderToStaticMarkup(
-      <Header locale="en" lpOrigin="https://trainlcd.app">
-        <ServiceStatus local locale="en" endpoint="/api/status/snapshot?locale=en" />
-      </Header>,
-    );
+  it('Statusは言語切り替えを表示し、障害情報への自己リンクを表示しない', () => {
+    const html = renderToStaticMarkup(<StatusHeader locale="en" />);
     expect(html).toContain('href="https://trainlcd.app/#devices"');
     expect(html).toContain('href="https://trainlcd.app/#download"');
-    expect(html).toContain('href="/"');
+    expect(html).toContain('Switch to Japanese');
     expect(html).toContain('Download for free');
+    expect(html).not.toContain('href="/"');
+    expect(html).not.toContain('href="https://status.trainlcd.app"');
   });
 });
