@@ -1,3 +1,4 @@
+import { headerNavigation } from '@repo/site-navigation';
 import Link from 'next/link';
 import AppLogo from './AppLogo';
 import LanguageSwitcher from './client/LanguageSwitcher';
@@ -7,23 +8,6 @@ import type { Locale } from '../server/lib/locale';
 // ステータスページは別ドメインで配信されるため、LP 内のリンクは絶対 URL で指定する。
 
 const LP_ORIGIN = 'https://trainlcd.app';
-
-const NAV_ITEMS: Record<Locale, { href: string; label: string }[]> = {
-  ja: [
-    { href: `${LP_ORIGIN}/#features`, label: 'できること' },
-    { href: `${LP_ORIGIN}/#portrait`, label: '縦画面' },
-    { href: `${LP_ORIGIN}/#tablet`, label: 'iPad' },
-    { href: `${LP_ORIGIN}/#wearable`, label: 'Watch' },
-    { href: `${LP_ORIGIN}/faq`, label: 'よくある質問' },
-  ],
-  en: [
-    { href: `${LP_ORIGIN}/#features`, label: 'Features' },
-    { href: `${LP_ORIGIN}/#portrait`, label: 'Portrait' },
-    { href: `${LP_ORIGIN}/#tablet`, label: 'iPad' },
-    { href: `${LP_ORIGIN}/#wearable`, label: 'Watch' },
-    { href: `${LP_ORIGIN}/faq`, label: 'FAQ' },
-  ],
-};
 
 const CTA_LABEL: Record<Locale, string> = {
   ja: '無料でダウンロード',
@@ -57,13 +41,13 @@ const Header = ({ locale }: HeaderProps) => {
           className="ml-auto hidden items-center gap-7 lg:flex"
           aria-label={NAV_ARIA_LABEL[locale]}
         >
-          {NAV_ITEMS[locale].map((item) => (
+          {headerNavigation.map((item) => (
             <a
               key={item.href}
-              href={item.href}
+              href={`${LP_ORIGIN}${item.href}`}
               className="text-[0.9375rem] font-medium text-[#4b5563] no-underline transition-colors duration-[250ms] hover:text-[#0b1220]"
             >
-              {item.label}
+              {item.label[locale]}
             </a>
           ))}
         </nav>

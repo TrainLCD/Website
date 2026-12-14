@@ -1,13 +1,7 @@
+import { headerNavigation } from '@repo/site-navigation';
 import styles from './Header.module.css';
 import AppLogo from './AppLogo';
 import { ServiceStatus } from './ServiceStatus';
-
-// ページ内セクションへのアンカー。id は各セクションコンポーネント側で定義している
-const NAV_ITEMS = [
-  { href: '/#features', label: 'できること' },
-  { href: '/#devices', label: '対応端末' },
-  { href: '/faq', label: 'よくある質問' },
-] as const;
 
 const Header = () => {
   return (
@@ -18,9 +12,9 @@ const Header = () => {
           <span className={styles.title}>TrainLCD</span>
         </a>
         <nav className={styles.nav} aria-label="サイト内ナビゲーション">
-          {NAV_ITEMS.map((item) => (
+          {headerNavigation.map((item) => (
             <a key={item.href} href={item.href} className={styles.navLink}>
-              {item.label}
+              {item.label.ja}
             </a>
           ))}
         </nav>
