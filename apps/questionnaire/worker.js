@@ -4,7 +4,9 @@ const reply = status => new Response(null, { status, headers: { 'Cache-Control':
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.origin !== 'https://feedback.trainlcd.app') return reply(403);
+    const local = env.LOCAL_MOCK === 'enabled' && url.protocol === 'http:' &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if (!local && url.origin !== 'https://feedback.trainlcd.app') return reply(403);
     if (url.pathname === '/api/header-status' && request.method === 'GET') {
       try {
         const snapshot = await fetch('https://status.trainlcd.app/api/status/snapshot', {
@@ -18,6 +20,7 @@ export default {
       }
     }
     if (url.pathname === '/api/turnstile' && request.method === 'GET') {
+      if (local) return Response.json({ mock: true }, { headers: { 'Cache-Control': 'no-store' } });
       if (!env.TURNSTILE_SITEKEY || !env.TURNSTILE_SECRET) return reply(503);
       return Response.json({ sitekey: env.TURNSTILE_SITEKEY }, { headers: { 'Cache-Control': 'no-store' } });
     }
@@ -51,6 +54,7 @@ export default {
       const description = data.description.trim();
       const proof = request.headers.get('X-Turnstile-Token');
       if (!proof || proof.length > 2048) return reply(403);
+      if (local) return reply(proof === 'local-' + data.id ? 202 : 403);
       if (!env.TURNSTILE_SECRET) return reply(503);
       const verification = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
         method: 'POST',

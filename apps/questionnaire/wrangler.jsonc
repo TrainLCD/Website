@@ -34,5 +34,22 @@
   ],
   "vars": {
     "TURNSTILE_SITEKEY": "0x4AAAAAAGu58Cto6y28ysBT"
+  },
+  "env": {
+    "local": {
+      "routes": [],
+      "ratelimits": [
+        {
+          "name": "LIMITER",
+          "namespace_id": "81754",
+          "simple": {
+            "limit": 10,
+            "period": 60
+          }
+        }
+      ],
+      "services": [],
+      "vars": {}
+    }
   }
 }

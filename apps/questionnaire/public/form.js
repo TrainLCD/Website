@@ -4,6 +4,7 @@ const input = byId('description');
 const status = byId('status');
 const confirmation = byId('confirmation');
 let id;
+let body;
 let sending = false;
 
 let widget;
@@ -51,7 +52,13 @@ async function challenge() {
   try {
     const response = await fetch('/api/turnstile', { signal: AbortSignal.timeout(8000) });
     if (!response.ok) throw new Error();
-    const { sitekey } = await response.json();
+    const { sitekey, mock } = await response.json();
+    if (current !== generation) return;
+    if (mock === true) {
+      proof = 'local-' + id;
+      byId('send').disabled = false;
+      return;
+    }
     await loadWidget();
     if (current !== generation) return;
     widget = window.turnstile.render('#challenge', {
@@ -90,11 +97,19 @@ byId('clear').onclick = () => {
 form.onsubmit = event => {
   event.preventDefault();
   if (sending || !input.reportValidity() || !input.value.trim()) return;
-  byId('preview').textContent = input.value.trim();
+  id ??= crypto.randomUUID();
+  const description = input.value.trim();
+  body = JSON.stringify({ id, description });
+  if (new TextEncoder().encode(body).byteLength > 32768) {
+    status.textContent = '送信データが32 KiBを超えています。本文を短くしてください。';
+    input.focus();
+    return;
+  }
+  status.textContent = '';
+  byId('preview').textContent = description;
   form.hidden = true;
   confirmation.hidden = false;
   byId('help').hidden = true;
-  id ??= crypto.randomUUID();
   challenge();
   confirmation.querySelector('h2').focus();
 };
@@ -118,7 +133,7 @@ byId('send').onclick = async () => {
     const response = await fetch('/api/feedback', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Turnstile-Token': token },
-      body: JSON.stringify({ id, description: input.value.trim() }),
+      body,
       signal: AbortSignal.timeout(20000)
     });
     if (response.status === 429) {
@@ -127,6 +142,7 @@ byId('send').onclick = async () => {
     }
     if (!response.ok) throw new Error();
     form.reset();
+    body = undefined;
     id = undefined;
     confirmation.hidden = true;
     byId('help').hidden = false;

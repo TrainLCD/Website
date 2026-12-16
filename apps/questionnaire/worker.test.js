@@ -83,3 +83,20 @@ test('header status exposes only the status label and handles upstream failures'
   upstream.mock.mockImplementation(() => new Response(null, { status: 500 }));
   assert.equal((await get()).status, 503);
 });
+
+test('開発時のループバック限定で認証と受付を模擬する', async t => {
+  const external = t.mock.method(globalThis, 'fetch', async () => Response.error());
+  const local = 'http://127.0.0.1:8787';
+  const dev = { ...env, LOCAL_MOCK: 'enabled', TRAINLCD: { fetch: external } };
+  const config = host => new Request(host + '/api/turnstile');
+  assert.equal((await worker.fetch(config(local), env)).status, 403);
+  assert.equal((await worker.fetch(config('http://localhost.example.org'), dev)).status, 403);
+  assert.deepEqual(await (await worker.fetch(config(local), dev)).json(), { mock: true });
+  const post = (host, token) => worker.fetch(new Request(host + '/api/feedback',
+    request(JSON.stringify({ id, description: '確認' }), { Origin: host, 'X-Turnstile-Token': token })), dev);
+  assert.equal((await post(local, 'local-' + id)).status, 202);
+  assert.equal((await post(local, 'local-other')).status, 403);
+  assert.equal(external.mock.callCount(), 0);
+  assert.equal((await post(origin, 'local-' + id)).status, 503);
+  assert.equal(external.mock.callCount(), 1);
+});
