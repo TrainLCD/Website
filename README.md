@@ -4,7 +4,7 @@
 
 [![Node.js 24](https://img.shields.io/badge/node-24-3c873a.svg)](https://nodejs.org/) [![npm v10](https://img.shields.io/badge/npm-10.x-CB3837.svg)](https://www.npmjs.com/) [![Turbo](https://img.shields.io/badge/Turbo-Repo-4B32C3.svg)](https://turbo.build/repo)
 
-This repository hosts the official TrainLCD landing page and system status page in a single monorepo. The LP is built with Astro, while the real-time status dashboard runs on Next.js 16 and React 19.
+This repository hosts the official TrainLCD landing page, feedback form, and system status page in a single monorepo. The LP is built with Astro, while the real-time status dashboard runs on Next.js 16 and React 19.
 
 ## Table of Contents
 
@@ -25,6 +25,7 @@ This repository hosts the official TrainLCD landing page and system status page 
 
 - **`apps/lp` (Landing Page)**: Astro + Preact site optimized for static delivery. Used for the public product introduction and announcements.
 - **`apps/status` (Status Page)**: Next.js App Router app. Cloudflare D1 stores services and incident history. Workers KV serves snapshots to polling clients.
+- **[`apps/questionnaire`](apps/questionnaire/README.md) (Feedback Form)**: Cloudflare Worker serving feedback.trainlcd.app and forwarding submissions to the TrainLCD API.
 - **Shared Tooling**: Turbo Repo orchestrates tasks, and shared ESLint/TypeScript settings live under `packages/`.
 
 ## Key Features
@@ -41,6 +42,7 @@ This repository hosts the official TrainLCD landing page and system status page 
 Website/
 ├── apps/
 │   ├── lp/                # Astro landing page
+│   ├── questionnaire/     # Feedback form Worker and static assets
 │   └── status/            # Status Worker and D1 migrations
 ├── packages/
 │   ├── eslint-config/     # Shared ESLint rules
@@ -96,6 +98,7 @@ Local Worker secrets belong in `apps/status/.dev.vars`. See the [cutover guide](
 | `npm run db:seed` | Load sample data into local D1 |
 | `apps/lp: npm run dev` | Launch the Astro server (default port 4321) |
 | `apps/status: npm run dev` | Launch the status Worker on port 3000 |
+| `npm test -w trainlcd-questionnaire` | Run the feedback form and Worker tests |
 | `apps/status: npm run test` | Run Vitest suites for APIs and server logic |
 
 ## Development Workflow

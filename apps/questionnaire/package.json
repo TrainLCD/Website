@@ -1,0 +1,15 @@
+{
+  "name": "trainlcd-questionnaire",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --env local --var LOCAL_MOCK:enabled",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "lint": "node --check worker.js && node --check public/form.js && node --check public/header.js",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "parse5": "^7.3.0",
+    "wrangler": "4.103.0"
+  }
+}
