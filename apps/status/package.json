@@ -16,6 +16,7 @@
     "db:seed": "cf d1 raw 00000000-0000-4000-8000-000000000001 --local --batch @scripts/local-seed.json"
   },
   "dependencies": {
+    "@repo/site-layout": "*",
     "dayjs": "^1.11.10",
     "nanoid": "^5.1.16",
     "next": "^16.4.5",

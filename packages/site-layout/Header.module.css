@@ -1,14 +1,16 @@
 .header {
+  font-family: Arial, 'Noto Sans JP', sans-serif;
+  line-height: normal;
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
-  height: var(--header-height);
+  height: var(--header-height, 64px);
   z-index: 9999;
   background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line, #e5e7eb);
   display: flex;
   align-items: center;
   padding: 0 24px;
@@ -22,7 +24,7 @@
 
 .inner {
   width: 100%;
-  max-width: var(--content-max-width);
+  max-width: var(--content-max-width, 1200px);
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -49,7 +51,7 @@
   margin-left: 8px;
   font-weight: bold;
   font-size: 1.125rem;
-  color: var(--color-navy);
+  color: var(--color-navy, #0b1220);
   letter-spacing: -0.01em;
 }
 
@@ -73,7 +75,7 @@
 }
 
 .navLink {
-  color: var(--color-body);
+  color: var(--color-body, #4b5563);
   font-size: 0.9375rem;
   font-weight: 500;
   text-decoration: none;
@@ -81,7 +83,7 @@
 }
 
 .navLink:hover {
-  color: var(--color-navy);
+  color: var(--color-navy, #0b1220);
 }
 
 .right {
@@ -104,7 +106,7 @@
   padding: 0 16px;
   border-radius: 20px;
   background-color: #105e73;
-  color: var(--color-white);
+  color: var(--color-white, #fff);
   font-size: 0.875rem;
   font-weight: bold;
   text-decoration: none;

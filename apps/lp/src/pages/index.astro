@@ -1,4 +1,5 @@
 ---
+import SiteLayout from '../layouts/SiteLayout.astro';
 import { heroImageSizes } from '../components/sections/heroImageSizes';
 import HomeApp from '@components/pages/HomeApp.astro';
 import GoogleAnalytics from '@components/GoogleAnalytics.astro';
@@ -86,6 +87,8 @@ const lcpImageSources = lcpFormats.map((format, index) => {
     <meta name="apple-itunes-app" content="app-id=1486355943, app-clip-bundle-id=me.tinykitten.trainlcd.Clip, app-clip-display=card" />
   </head>
   <body>
-    <HomeApp lcpImageSources={lcpImageSources} />
+    <SiteLayout>
+      <HomeApp lcpImageSources={lcpImageSources} />
+    </SiteLayout>
   </body>
 </html>

@@ -40,7 +40,7 @@ export default function LanguageSwitcher({ currentLocale }: LanguageSwitcherProp
   };
 
   const buttonClassName = (target: Locale) =>
-    `h-8 rounded-full px-3 text-xs font-bold transition-colors duration-[250ms] ${
+    `h-8 whitespace-nowrap rounded-full px-3 max-[380px]:px-1 text-xs font-bold transition-colors duration-[250ms] ${
       locale === target
         ? 'bg-[#0b1220] text-white'
         : 'text-[#4b5563] hover:text-[#0b1220]'
