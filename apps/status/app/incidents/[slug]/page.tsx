@@ -3,8 +3,6 @@ import Link from 'next/link';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
-import Header from '../../components/Header';
-import Footer from '../../components/Footer';
 import { StatusIcon } from '../../components/StatusIcon';
 import { getIncidentBySlug } from '@/server/repo/incidentRepository';
 import { getServices } from '@/server/repo/serviceRepository';
@@ -97,7 +95,6 @@ export default async function IncidentDetailPage({ params }: Props) {
 
   return (
     <>
-      <Header locale={locale} />
       <main className="flex flex-col justify-center items-center md:p-8 p-4 md:mt-16 mt-4 md:mb-32 mb-16 w-full">
         <div className="w-full max-w-2xl">
           {/* Back link */}
@@ -214,7 +211,6 @@ export default async function IncidentDetailPage({ params }: Props) {
           )}
         </div>
       </main>
-      <Footer locale={locale} />
     </>
   );
 }

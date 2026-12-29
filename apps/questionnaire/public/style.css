@@ -1,0 +1,47 @@
+* { box-sizing: border-box }
+html { scrollbar-gutter: stable }
+[hidden] { display: none !important }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: #101828; font: 1rem/1.65 Roboto, system-ui, sans-serif }
+a { color: #0072bd; text-decoration: none; font-weight: 700 }
+a:hover { text-decoration: underline }
+
+main { flex: 1; width: min(100% - 40px, 672px); margin: 0 auto; padding: clamp(24px,4vw,52px) 0 80px }
+h1, .intro { text-align: center; margin: 0 }
+h1 { font: 700 clamp(36px,4vw,48px)/1.3 Roboto, Arial, sans-serif; letter-spacing: -.025em }
+.intro { margin: 8px 0 clamp(36px,4vw,54px); color: #475569 }
+label, #confirmation h2 { display: block; font-size: 1.35rem; font-weight: 700; color: #0074bc; border-bottom: 2px solid #00a8f3; padding-bottom: 10px; margin: 0 0 20px }
+small { vertical-align: middle; padding: 3px 8px; margin-left: 6px; border-radius: 4px; font-size: .75rem; background: #e6f3ff }
+textarea { width: 100%; border: 1px solid #acbed4; padding: 15px; border-radius: 8px; resize: vertical; font: inherit; min-height: 175px }
+.counter { float: right; color: #475569; font-size: .75rem; margin-left: 8px }
+.notice { margin: 4px 0 24px; font-size: .85rem; color: #475569 }
+.actions, aside { display: flex; align-items: center; gap: 24px }
+.actions { justify-content: flex-end; flex-wrap: wrap; gap: 12px }
+button, .primary { display: inline-block; text-align: center; font: inherit; font-weight: 700; min-height: 50px; padding: 10px 32px; border: 1px solid transparent; border-radius: 999px; background: #0075c9; color: white; cursor: pointer }
+.secondary { color: #0072bd; background: white; border-color: #d6dfe8 }
+button:disabled { color: #4d6076; background: #dce6f0; cursor: default }
+#clear:disabled { display: none }
+:focus-visible { outline: 3px solid #007cb6; outline-offset: 3px }
+#preview { white-space: pre-wrap; overflow-wrap: anywhere; background: #f5f7fa; padding: 16px; border-radius: 8px }
+#confirmation h3 { margin-bottom: 0 }
+#confirmation p { color: #475569; margin-bottom: 48px }
+.receipt { padding: 22px; text-align: center; border: 1px solid #a6e7c5; background: #eff9f5; border-radius: 8px }
+.receipt strong { color: #087746 }
+.receipt h2 { margin: 12px 0 }
+.receipt p { margin: 0 }
+.primary { margin-top: 32px; width: 100% }
+aside { justify-content: space-between; margin-top: 48px; border: 1px solid #dce3ea; border-radius: 8px; padding: 20px }
+@media (max-width: 600px) {
+  .actions, aside { align-items: stretch; flex-direction: column }
+  aside { gap: 0; padding: 12px 18px; margin-top: 40px }
+  aside a { border-top: 1px solid #dce3ea; margin-top: 6px; padding-top: 6px }
+
+
+
+
+}
+textarea { height: 190px }
+textarea:placeholder-shown:not(:focus) + .counter { display: none }
+@media (max-width: 600px) {
+  textarea { height: 175px }
+  .notice { margin-bottom: 8px }
+}

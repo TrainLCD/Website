@@ -3,6 +3,7 @@ import { bindings, defineConfig } from "cf/config";
 export default defineConfig(({ mode }) => ({
   worker: {
     name: "trainlcd-status",
+    tailConsumers: [{ worker: "trainlcd-worker-alerts" }],
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-11-02",
     compatibilityFlags: ["nodejs_compat"],

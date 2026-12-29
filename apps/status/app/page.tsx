@@ -1,5 +1,3 @@
-import Header from './components/Header';
-import Footer from './components/Footer';
 import StatusContent from './components/client/StatusContent';
 import { FeedIcon } from './components/icons/Feed';
 import { XIcon } from './components/icons/X';
@@ -29,7 +27,6 @@ export default async function HomePage() {
 
   return (
     <>
-      <Header locale={locale} />
       <main className="flex flex-col justify-center items-center md:p-8 p-4 md:mt-16 mt-4 md:mb-32 mb-16">
         <StatusContent
           initialStatusLabel={statusLabel}
@@ -70,7 +67,6 @@ export default async function HomePage() {
           </a>
         </div>
       </main>
-      <Footer locale={locale} />
     </>
   );
 }

@@ -1,6 +1,4 @@
 ---
-import Footer from '../Footer';
-import Header from '../Header';
 import CommunitySection from '../sections/Community.astro';
 import DownloadSection from '../sections/Download.astro';
 import FeaturesSection from '../sections/Features.astro';
@@ -11,11 +9,9 @@ const { lcpImageSources = [] } = Astro.props;
 ---
 
 <main>
-  <Header client:load />
   <HeroSection lcpImageSources={lcpImageSources} />
   <FeaturesSection />
   <DevicesSection />
   <CommunitySection />
   <DownloadSection />
-  <Footer />
 </main>

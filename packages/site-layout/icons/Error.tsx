@@ -1,6 +1,4 @@
-import type { JSX } from 'preact';
-
-type Props = JSX.SVGAttributes<SVGSVGElement>;
+type Props = { color: string };
 
 export function ErrorIcon(props: Props) {
   return (

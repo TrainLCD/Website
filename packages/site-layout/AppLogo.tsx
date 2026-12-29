@@ -1,6 +1,4 @@
-import type { JSX } from 'preact';
-
-type Props = JSX.SVGAttributes<SVGSVGElement>;
+type Props = { className?: string; width?: number; height?: number };
 
 const AppLogo = (props: Props) => (
   <svg

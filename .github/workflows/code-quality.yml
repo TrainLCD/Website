@@ -34,6 +34,9 @@ jobs:
         working-directory: apps/status
         run: npm run test
 
+      - name: Run questionnaire tests
+        run: npm test -w trainlcd-questionnaire
+
       - name: Build all apps
         run: npm run build
 

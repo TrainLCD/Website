@@ -1,5 +1,5 @@
 ---
-import DiscordLogo from '../DiscordLogo';
+import DiscordLogo from '@repo/site-layout/DiscordLogo';
 import FeatureIcon from '../FeatureIcon';
 import SectionHeading from '../SectionHeading';
 import styles from './Community.module.css';
@@ -53,7 +53,7 @@ const LINKS = [
           >
             <span class={styles.iconTile}>
               {link.icon === 'discord' ? (
-                <DiscordLogo class={styles.discordIcon} />
+                <DiscordLogo className={styles.discordIcon} />
               ) : (
                 <FeatureIcon name={link.icon} />
               )}

@@ -1,6 +1,4 @@
-import type { JSX } from 'preact';
-
-type Props = JSX.SVGAttributes<SVGSVGElement>;
+type Props = { className?: string; width?: number; height?: number };
 
 const DiscordLogo = (props: Props) => (
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 127.14 96.36" {...props}>

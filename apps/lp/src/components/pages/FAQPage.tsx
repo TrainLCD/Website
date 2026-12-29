@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { Marked } from 'marked';
 import styles from '../FAQ.module.css';
-import Footer from '../Footer';
-import Header from '../Header';
 
 const markdownParser = new Marked({
   gfm: true,
@@ -364,7 +362,6 @@ const FAQItemComponent = ({
 
 const FAQPage = () => (
   <>
-    <Header />
     <div className={styles.wrapper}>
       <main className={styles.container}>
         <header className={styles.headingContainer}>
@@ -414,7 +411,6 @@ const FAQPage = () => (
         </section>
       </main>
     </div>
-    <Footer />
   </>
 );
 
