@@ -96,6 +96,14 @@ body { padding-top: var(--header-height) }
   }
 }
 
+/* 「メンテナンス中」の表示とナビを1行に収める */
+@media (min-width: 1024px) and (max-width: 1099px) {
+  .inner,
+  .nav {
+    gap: 12px;
+  }
+}
+
 .navLink {
   color: var(--color-body);
   font-size: 0.9375rem;

@@ -37,3 +37,15 @@ test('the form header displays the approved filter-free TrainLCD SVG', async () 
     'ccafb1b9c00fe45c63d98228f2530109bf7a5973ffe84cedb2443c8e44849131',
     'public/logo.svg must match the approved artwork from 0226461');
 });
+
+test('ヘッダーとフッターから技術ブログを別タブで開ける', async () => {
+  const page = parse(await readFile(new URL('./public/index.html', import.meta.url), 'utf8'));
+  for (const tag of ['header', 'footer']) {
+    const section = only(page, tag, n => n.tagName === tag);
+    const blog = only(section, tag + ' の技術ブログ', n =>
+      n.tagName === 'a' && attr(n, 'href') === 'https://tech.trainlcd.app');
+    assert.equal(blog.childNodes[0].value, '技術ブログ');
+    assert.equal(attr(blog, 'target'), '_blank');
+    assert.equal(attr(blog, 'rel'), 'noopener noreferrer');
+  }
+});

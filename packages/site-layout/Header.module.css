@@ -74,6 +74,14 @@
   }
 }
 
+/* 「メンテナンス中」の表示とナビを1行に収める */
+@media (min-width: 1024px) and (max-width: 1099px) {
+  .inner,
+  .nav {
+    gap: 12px;
+  }
+}
+
 .navLink {
   color: var(--color-body, #4b5563);
   font-size: 0.9375rem;
