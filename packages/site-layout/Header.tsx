@@ -16,9 +16,14 @@ const Header = ({ locale = 'ja', lpOrigin = '', children }: HeaderProps) => {
           <AppLogo width={25.26} height={32} />
           <span className={styles.title}>TrainLCD</span>
         </a>
-        <nav className={styles.nav} aria-label={locale === 'ja' ? 'サイト内ナビゲーション' : 'Site navigation'}>
+        <nav className={styles.nav} aria-label={locale === 'ja' ? 'サイトナビゲーション' : 'Site navigation'}>
           {headerNavigation.map((item) => (
-            <a key={item.href} href={lpOrigin + item.href} className={styles.navLink}>
+            <a
+              key={item.href}
+              href={item.external ? item.href : lpOrigin + item.href}
+              className={styles.navLink}
+              {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            >
               {item.label[locale]}
             </a>
           ))}

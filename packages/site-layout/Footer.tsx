@@ -1,3 +1,4 @@
+import { techBlog } from '@repo/site-navigation';
 import styles from './Footer.module.css';
 import AppLogo from './AppLogo';
 import DiscordLogo from './DiscordLogo';
@@ -47,6 +48,7 @@ const COLUMNS: Record<Locale, FooterColumn[]> = {
           label: 'X (旧Twitter)',
           external: true,
         },
+        { ...techBlog, label: techBlog.label.ja },
         { href: 'https://status.trainlcd.app', external: true, label: '障害情報' },
       ],
     },
@@ -95,6 +97,7 @@ const COLUMNS: Record<Locale, FooterColumn[]> = {
           label: 'X (formerly Twitter)',
           external: true,
         },
+        { ...techBlog, label: techBlog.label.en },
         { href: 'https://status.trainlcd.app', external: true, label: 'Service status' },
       ],
     },
